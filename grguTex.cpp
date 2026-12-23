@@ -373,6 +373,15 @@ grTexCalcMemRequired( GrLOD_t lodmin, GrLOD_t lodmax,
     return PGTexture::TextureMemRequired( 0, &texInfo );
 }
 
+// 3dfx's Glide for the Voodoo2 and later gives every NCC table and palette to all TMUs, and games rely on it.
+static void DownloadTableToAllTmus( GrTexTable_t type, FxU32 *data, int first, int count )
+{
+    for ( int tmu = GR_TMU0; tmu < OGL_TMU_COUNT; tmu++ )
+    {
+        Textures[ tmu ]->DownloadTable( type, data, first, count );
+    }
+}
+
 //*************************************************
 //* Download a subset of an NCC table or color palette
 //*************************************************
@@ -395,7 +404,7 @@ grTexDownloadTablePartial( GrChipID_t   tmu,
 
     RenderDrawTriangles( );
 
-    Textures[ tmu ]->DownloadTable( type, ((FxU32*)data) + start, start, end + 1 - start );
+    DownloadTableToAllTmus( type, ((FxU32*)data) + start, start, end + 1 - start );
 }
 
 //*************************************************
@@ -417,7 +426,7 @@ grTexDownloadTable( GrChipID_t   tmu,
 
     RenderDrawTriangles( );
 
-    Textures[ tmu ]->DownloadTable( type, (FxU32*)data, 0, 256 );
+    DownloadTableToAllTmus( type, (FxU32*)data, 0, 256 );
 }
 
 //*************************************************
