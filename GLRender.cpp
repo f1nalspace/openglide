@@ -83,6 +83,7 @@ static const char *textureStageSource =
     // Per TMU: the smallest and the largest LOD number it may use, the detail bias, 2 to the power of the detail scale.
     "uniform vec4 tmuLodRange[2];\n"
     "uniform float textureEnvMode;\n"
+    "uniform float alphaReadsTexture;\n"
     "uniform float colorSum;\n"
     "uniform float fogEnabled;\n"
     "const float channelMaximum = 255.0;\n"
@@ -162,12 +163,13 @@ static const char *textureStageSource =
     "    vec4 textureColor = tmu0Output / channelMaximum;\n"
     "    vec4 primary = gl_Color;\n"
     "    vec4 color;\n"
+    "    float textureAlpha = alphaReadsTexture > 0.5 ? textureColor.a : 1.0;\n"
     "    if (textureEnvMode < 0.5) {\n"
-    "        color = primary * textureColor;\n"
+    "        color = primary * vec4(textureColor.rgb, textureAlpha);\n"
     "    } else if (textureEnvMode < 1.5) {\n"
     "        color = vec4(mix(primary.rgb, textureColor.rgb, textureColor.a), primary.a);\n"
     "    } else {\n"
-    "        color = vec4(mix(primary.rgb, gl_TextureEnvColor[0].rgb, textureColor.rgb), primary.a * textureColor.a);\n"
+    "        color = vec4(mix(primary.rgb, gl_TextureEnvColor[0].rgb, textureColor.rgb), primary.a * textureAlpha);\n"
     "    }\n"
     "    color.rgb = min(color.rgb + gl_SecondaryColor.rgb * colorSum, 1.0);\n"
     "    if (fogEnabled > 0.5) {\n"
@@ -205,6 +207,7 @@ struct TextureStageProgram
     GLint   tmuLod;
     GLint   tmuLodRange;
     GLint   textureEnvMode;
+    GLint   alphaReadsTexture;
     GLint   colorSum;
     GLint   fogEnabled;
 };
@@ -307,6 +310,7 @@ void RenderCreateTextureStage( void )
     textureStage.tmuLod = p_glGetUniformLocation( program, "tmuLod" );
     textureStage.tmuLodRange = p_glGetUniformLocation( program, "tmuLodRange" );
     textureStage.textureEnvMode = p_glGetUniformLocation( program, "textureEnvMode" );
+    textureStage.alphaReadsTexture = p_glGetUniformLocation( program, "alphaReadsTexture" );
     textureStage.colorSum = p_glGetUniformLocation( program, "colorSum" );
     textureStage.fogEnabled = p_glGetUniformLocation( program, "fogEnabled" );
 
@@ -330,7 +334,21 @@ void RenderDeleteTextureStage( void )
     OpenGL.TextureStageShader = false;
 }
 
-// The fixed pipeline draws TMU0's texel as it is. Anything else -- another function, an inversion, TMU1 -- goes through the shader.
+// Whether the texture's alpha belongs into the result. The chroma key marks its texels with alpha 0, so it needs the texture's alpha as well.
+static bool TextureAlphaCounts( void )
+{
+    return OpenGL.AlphaReadsTexture || ( Glide.State.ChromaKeyMode != GR_CHROMAKEY_DISABLE );
+}
+
+// The fixed pipeline multiplies the texture's alpha in even where the alpha unit does not read it. That shows only in the alpha test and in blending.
+static bool FixedPipelineAlphaIsWrong( void )
+{
+    bool alphaShows = OpenGL.Blend || ( Glide.State.AlphaTestFunction != GR_CMP_ALWAYS );
+    return alphaShows && !TextureAlphaCounts( ) && ( OpenGL.TextureEnvMode != GL_DECAL );
+}
+
+// The fixed pipeline draws TMU0's texel as it is. Anything else -- another function, an inversion, TMU1, an alpha without the texture's -- goes
+// through the shader.
 static bool TextureStageActive( void )
 {
     if ( !OpenGL.TextureStageShader || !OpenGL.Texture )
@@ -340,7 +358,7 @@ static bool TextureStageActive( void )
     const TmuState *tmu0 = &Glide.State.Tmu[ GR_TMU0 ];
     bool rgbIsTexel = ( tmu0->CombineCFunction == GR_COMBINE_FUNCTION_LOCAL ) && !tmu0->CombineRGBInvert;
     bool alphaIsTexel = ( tmu0->CombineAFunction == GR_COMBINE_FUNCTION_LOCAL ) && !tmu0->CombineAInvert;
-    return !( rgbIsTexel && alphaIsTexel );
+    return !( rgbIsTexel && alphaIsTexel ) || FixedPipelineAlphaIsWrong( );
 }
 
 // One channel of a TMU's combine unit as the fields Glide's grTexCombine writes: tmuFunction's four, then tmuFactor's four.
@@ -476,6 +494,7 @@ static void BeginTextureStage( void )
     p_glUniform4fv( textureStage.tmuLod, OGL_TMU_COUNT, lodFields );
     p_glUniform4fv( textureStage.tmuLodRange, OGL_TMU_COUNT, lodRangeFields );
     p_glUniform1f( textureStage.textureEnvMode, environmentMode );
+    p_glUniform1f( textureStage.alphaReadsTexture, TextureAlphaCounts( ) ? 1.0f : 0.0f );
     p_glUniform1f( textureStage.colorSum, InternalConfig.EXT_secondary_color ? 1.0f : 0.0f );
     p_glUniform1f( textureStage.fogEnabled, fogEnabled ? 1.0f : 0.0f );
 }

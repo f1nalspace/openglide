@@ -463,6 +463,11 @@ grAlphaCombine( GrCombineFunction_t function, GrCombineFactor_t factor,
         OpenGL.AlphaTexture = false;
     }
 
+    bool textureIsOther = alphaCombineTable[ factor ][ function ].other && ( other == GR_COMBINE_OTHER_TEXTURE );
+    bool functionScales = ( function != GR_COMBINE_FUNCTION_ZERO ) && ( function != GR_COMBINE_FUNCTION_LOCAL ) && ( function != GR_COMBINE_FUNCTION_LOCAL_ALPHA );
+    bool textureIsFactor = functionScales && ( ( factor == GR_COMBINE_FACTOR_TEXTURE_ALPHA ) || ( factor == GR_COMBINE_FACTOR_ONE_MINUS_TEXTURE_ALPHA ) );
+    OpenGL.AlphaReadsTexture = textureIsOther || textureIsFactor;
+
     OpenGL.Texture = ( OpenGL.ColorTexture || ( OpenGL.Blend && OpenGL.AlphaTexture ) );
 }
 

@@ -270,6 +270,8 @@ struct OpenGLStruct
     bool                    Texture;
     bool                    ColorTexture;
     bool                    AlphaTexture;
+    // The alpha unit reads the texture, as its other input or as its factor.
+    bool                    AlphaReadsTexture;
     bool                    Blend;
     bool                    AlphaBuffer;
     bool                    ChromaKey;
