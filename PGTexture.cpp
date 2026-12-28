@@ -856,6 +856,44 @@ FxU32 PGTexture::TextureMemRequired( FxU32 evenOdd, GrTexInfo *info )
     return nSquareTexLod[ info->format <= GR_TEXFMT_RSVD1 ][ info->aspectRatio ][ info->largeLod ][ info->smallLod ];
 }
 
+// The size a program gets to hear, the way 3dfx's Glide calculates it: every level counts with at least two rows and four texels.
+// TextureMemRequired is the packed size of the texels, which is what may be read from the program's data; for 16 bit textures
+// of 8:1 down to the smallest levels it is even below that, and a program that allocates by it writes past the end.
+// The levels of both odd and even count, because the texture memory here always holds the whole chain.
+FxU32 PGTexture::GlideTextureMemRequired( GrTexInfo *info )
+{
+    if ( info->format == GR_TEXFMT_BGRA_8888 )
+    {
+        return TextureMemRequired( GR_MIPMAPLEVELMASK_BOTH, info );
+    }
+
+    const FxU32 largestSide    = 256;
+    const FxU32 fewestRows     = 2;
+    const FxU32 fewestTexels   = 4;
+    const FxU32 alignmentMask  = 7;
+
+    bool isKnown = ( info->largeLod >= GR_LOD_256 ) && ( info->smallLod <= GR_LOD_1 ) &&
+                   ( info->aspectRatio >= GR_ASPECT_8x1 ) && ( info->aspectRatio <= GR_ASPECT_1x8 );
+    if ( !isKnown )
+    {
+        return 0;
+    }
+
+    int aspectShift = ( info->aspectRatio <= GR_ASPECT_1x1 ) ? ( GR_ASPECT_1x1 - info->aspectRatio ) : ( info->aspectRatio - GR_ASPECT_1x1 );
+    FxU32 texels = 0;
+    for ( GrLOD_t lod = info->largeLod; lod <= info->smallLod; lod++ )
+    {
+        FxU32 longSide = largestSide >> lod;
+        FxU32 shortSide = longSide >> aspectShift;
+        FxU32 rows = ( shortSide < fewestRows ) ? fewestRows : shortSide;
+        FxU32 levelTexels = longSide * rows;
+        texels += ( levelTexels < fewestTexels ) ? fewestTexels : levelTexels;
+    }
+
+    FxU32 bytes = ( info->format >= GR_TEXFMT_16BIT ) ? ( texels * 2 ) : texels;
+    return ( bytes + alignmentMask ) & ~alignmentMask;
+}
+
 FxU32 PGTexture::MipMapMemRequired( GrLOD_t lod, GrAspectRatio_t aspectRatio, GrTextureFormat_t format )
 {
     //

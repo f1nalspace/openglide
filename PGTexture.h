@@ -37,6 +37,7 @@ public:
     void GetAspect( float *hAspect, float *wAspect );
     void Clear( void );
     static FxU32 TextureMemRequired( FxU32 evenOdd, GrTexInfo *info );
+    static FxU32 GlideTextureMemRequired( GrTexInfo *info );
     bool MakeReady( void );
     bool IsValid( void ) const;
     void DownloadTable( GrTexTable_t type, FxU32 *data, int first, int count );

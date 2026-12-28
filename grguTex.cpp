@@ -112,7 +112,7 @@ grTexTextureMemRequired( FxU32 dwEvenOdd, GrTexInfo *texInfo )
     GlideMsg( "grTexTextureMemRequired( %u, --- )\n", dwEvenOdd );
 #endif
 
-    return PGTexture::TextureMemRequired( dwEvenOdd, texInfo );
+    return PGTexture::GlideTextureMemRequired( texInfo );
 }
 
 //*************************************************
@@ -370,7 +370,7 @@ grTexCalcMemRequired( GrLOD_t lodmin, GrLOD_t lodmax,
     texInfo.largeLod    = lodmax;
     texInfo.smallLod    = lodmin;
 
-    return PGTexture::TextureMemRequired( 0, &texInfo );
+    return PGTexture::GlideTextureMemRequired( &texInfo );
 }
 
 // 3dfx's Glide for the Voodoo2 and later gives every NCC table and palette to all TMUs, and games rely on it.
