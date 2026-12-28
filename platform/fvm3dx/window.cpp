@@ -2,7 +2,7 @@
 //*            OpenGLide - Glide to OpenGL Wrapper
 //*             http://openglide.sourceforge.net
 //*
-//*   fvm3dx: draws into the EGL context the device made current
+//*   fvm3dx: draws into the context the device made current
 //*
 //*         OpenGLide is OpenSource under LGPL license
 //**************************************************************
@@ -12,13 +12,19 @@
 
 #ifdef C_USE_FVM3DX
 
+#ifndef _WIN32
 #include <EGL/egl.h>
+#endif
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "GlOgl.h"
+
+#ifdef _WIN32
+#include <GL/glext.h>
+#endif
 
 #include "platform/window.h"
 
@@ -45,6 +51,15 @@ bool InitialiseOpenGLWindow( FxU wnd, int x, int y, int width, int height )
     (void)wnd;
     (void)x;
     (void)y;
+    int surfaceWidth = width;
+    int surfaceHeight = height;
+#ifdef _WIN32
+    if ( wglGetCurrentContext( ) == NULL )
+    {
+        fprintf( stderr, "openglide: no current OpenGL context -- the fvm3dx device makes its context current before grSstWinOpen\n" );
+        return false;
+    }
+#else
     EGLContext context = eglGetCurrentContext( );
     if ( context == EGL_NO_CONTEXT )
     {
@@ -53,14 +68,13 @@ bool InitialiseOpenGLWindow( FxU wnd, int x, int y, int width, int height )
     }
     EGLDisplay display = eglGetCurrentDisplay( );
     EGLSurface surface = eglGetCurrentSurface( EGL_DRAW );
-    EGLint surfaceWidth = 0;
-    EGLint surfaceHeight = 0;
     eglQuerySurface( display, surface, EGL_WIDTH, &surfaceWidth );
     eglQuerySurface( display, surface, EGL_HEIGHT, &surfaceHeight );
     if ( ( surfaceWidth != width ) || ( surfaceHeight != height ) )
     {
         fprintf( stderr, "openglide: the drawable is %dx%d, the game draws %dx%d\n", surfaceWidth, surfaceHeight, width, height );
     }
+#endif
 
     GLint depthBits = 0;
     glGetIntegerv( GL_DEPTH_BITS, &depthBits );

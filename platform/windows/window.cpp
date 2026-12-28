@@ -13,7 +13,7 @@
 #include "config.h"
 #endif
 
-#if !defined C_USE_SDL && defined WIN32
+#if !defined C_USE_SDL && !defined C_USE_FVM3DX && defined WIN32
 
 #include <windows.h>
 #include <io.h>
@@ -440,4 +440,4 @@ void SwapBuffers()
     SwapBuffers(hDC);
 }
 
-#endif // !C_USE_SDL && WIN32
+#endif // !C_USE_SDL && !C_USE_FVM3DX && WIN32

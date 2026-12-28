@@ -9,7 +9,7 @@
 //*      Modified by Paul for Glidos (http://www.glidos.net)
 //*               Linux version by Simon White
 //**************************************************************
-#ifdef WIN32
+#if defined WIN32 && !defined C_USE_FVM3DX
 
 #include <windows.h>
 #include "GlOgl.h"
@@ -72,4 +72,4 @@ BOOL WINAPI DllMain( HINSTANCE hinstDLL, DWORD dwReason, LPVOID lpvreserved )
     return TRUE;
 }
 
-#endif // WIN32
+#endif // WIN32 && !C_USE_FVM3DX
