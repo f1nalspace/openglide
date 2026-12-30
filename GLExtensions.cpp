@@ -342,8 +342,10 @@ void ValidateUserConfig( void )
         }
         ++index;
     }
-    // The above loop leaves InternalConfig.BuildMipMaps set to the negation of its correct value.
-    InternalConfig.BuildMipMaps = !InternalConfig.BuildMipMaps;
+    // The above loop leaves InternalConfig.BuildMipMaps saying that OpenGL generates the mipmaps. They are built here only when they are
+    // wanted and OpenGL does not: without EnableMipMaps no filter reads them, and building them cost every new texture its upload again.
+    bool openGLGeneratesMipMaps = InternalConfig.BuildMipMaps;
+    InternalConfig.BuildMipMaps = InternalConfig.EnableMipMaps && !openGLGeneratesMipMaps;
 
     GlideMsg( OGL_LOG_SEPARATE );
 
